@@ -29,3 +29,7 @@ Agents must not delete anything. Cleanup candidates are listed in `docs/plan/STA
 
 ## ADR-007: Orchestrator + builder subagents
 The main session owns plan/docs/git/review. Builders are subagents with fresh context and explicit file ownership. The orchestrator reviews every diff and runs the gates before committing. Same-file work is serialized; disjoint packages run in parallel.
+
+## ADR-008: Play records are Redis hashes
+`post:{postId}:plays:{userId}` stores fields (`r0..r4`, `completed`, `composite`, `completedAt`, `sharedComment`) as a Redis Hash rather than a JSON string. The installed Redis subset has no atomic JSON operation, and `HSETNX` gives one-shot round locking, completion, and share claims under concurrency. Same key name and data as the spec; approved from the S01 report.
+

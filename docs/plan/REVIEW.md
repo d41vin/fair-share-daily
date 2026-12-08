@@ -19,3 +19,11 @@ One entry per work package reviewed. Format: package · verdict · findings · g
 - Findings: no `Math.random`, no `any`, no external URLs, deterministic seeded PRNG, exact playable geometry never jittered, existing CSS classes preserved. Non-blocking: fonts not bundled yet; `BoardPreview` not yet wired into entry points.
 - Follow-ups: font bundling + game-screen integration recorded in `STATUS.md`.
 
+### S01 · Devvit server & Redis layer
+- Verdict: **APPROVED**
+- Diff reviewed: `src/server/**` (routes, services, tests), `src/server/index.ts` wiring.
+- Gates: vitest (server) 47/47 pass · server project typecheck clean at handoff · full shared typecheck blocked by in-flight S03 files.
+- Findings: no `any`, no type casts, no `KEYS`/`SCAN`, no external URLs. Server re-scores every submitted round with the shared scorer, rejects pillar/fragile violations, locks rounds idempotently, purges all per-post keys on delete. Play record is a Redis Hash (approved, ADR-008).
+- Follow-ups (recorded in `STATUS.md`): replace local consensus math with `src/shared/heatmap/consensus.ts`; swap the fallback daily pack for the shared bank loader; unify composite/tie-break with `src/shared/dailyScore.ts`; demo seeder; UGC publish flow.
+
+
