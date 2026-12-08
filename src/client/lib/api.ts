@@ -1,4 +1,4 @@
-import type { CutLine } from '../../shared/types';
+import type { BoardItem, CutLine, Polygon, RoundKind, ThemeId } from '../../shared/types';
 import type {
   ArchiveResponse,
   BootstrapResponse,
@@ -31,6 +31,17 @@ export type ApiErrorBody = {
   error?: string;
   code?: string;
 };
+
+export type UgcCreateInput = {
+  title: string;
+  themeId: ThemeId;
+  mode: RoundKind;
+  shapes: Polygon[];
+  items: BoardItem[];
+  creatorCuts: CutLine[];
+};
+
+export type UgcCreateResponse = { postId: string; postUrl: string };
 
 export class ApiError extends Error {
   readonly status: number;
@@ -98,4 +109,7 @@ export const api = {
     request('/api/subscribe', { method: 'POST', body: '{}' }),
 
   archive: (): Promise<ArchiveResponse> => request('/api/archive'),
+
+  ugcCreate: (input: UgcCreateInput): Promise<UgcCreateResponse> =>
+    request('/api/ugc/create', { method: 'POST', body: JSON.stringify(input) }),
 };
