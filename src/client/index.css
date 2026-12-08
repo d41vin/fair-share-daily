@@ -2,10 +2,12 @@
  * Fair Share entry-point stylesheet.
  *
  * The design system lives in src/client/styles/:
+ *   - fonts.css   self-hosted woff2 subsets (latin)
  *   - tokens.css  palette, spacing, type scale, shadows, cut-line states
  *   - base.css    reset, print primitives, layout helpers
  *
  * Entry points keep importing this one file so nothing downstream changes.
  */
+@import './styles/fonts.css';
 @import './styles/tokens.css';
 @import './styles/base.css';
