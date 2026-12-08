@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CutLine, Polygon, RoundSpec } from '../../shared/types';
 import { cutFromPoints } from '../../shared/geometry/hough';
-import { currentRound, sessionReducer, startSession } from './gameSession';
+import { scoreRound } from '../../shared/geometry/scorer';
+import { currentRound, resumeSession, sessionReducer, startSession } from './gameSession';
 
 const square: Polygon = [
   { x: 0, y: 0 },
@@ -131,5 +132,28 @@ describe('game session', () => {
     }
     const after = sessionReducer(session, { type: 'nextRound' });
     expect(after).toBe(session);
+  });
+});
+
+describe('resumeSession', () => {
+  it('resumes at the first unlocked round', () => {
+    const first = scoreRound(hamSandwich, cutsPerRound[0]!, { roundIndex: 0 });
+    const session = resumeSession(rounds, [first, null, null, null, null]);
+    expect(session.roundIndex).toBe(1);
+    expect(session.phase).toBe('playing');
+    expect(session.composite).toBeCloseTo(first.roundScore, 9);
+  });
+
+  it('goes straight to the end card when every round is locked', () => {
+    const locked = rounds.map((spec, index) =>
+      scoreRound(spec, cutsPerRound[index]!, {
+        roundIndex: index,
+        ...(index === 4 ? { consensusCut: prior } : {}),
+      })
+    );
+    const session = resumeSession(rounds, locked);
+    expect(session.phase).toBe('endCard');
+    expect(session.roundIndex).toBe(4);
+    expect(session.composite).toBeGreaterThan(0);
   });
 });

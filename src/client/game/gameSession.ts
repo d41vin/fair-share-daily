@@ -33,6 +33,30 @@ export function startSession(rounds: RoundSpec[]): GameSession {
   };
 }
 
+/**
+ * Rebuild a session from server-locked round results (returning players).
+ * Resumes at the first unlocked round, or the end card when all are done.
+ */
+export function resumeSession(
+  rounds: RoundSpec[],
+  locked: (ScoredRound | null)[]
+): GameSession {
+  const base = startSession(rounds);
+  const results = rounds.map((_, index) => locked[index] ?? null);
+  const firstOpen = results.findIndex((result) => result === null);
+  const composite = compositeScore(
+    results.filter((r): r is ScoredRound => r !== null).map((r) => r.roundScore)
+  );
+  return {
+    ...base,
+    results,
+    composite,
+    medal: medalFor(composite),
+    roundIndex: firstOpen === -1 ? Math.max(0, rounds.length - 1) : firstOpen,
+    phase: firstOpen === -1 ? 'endCard' : 'playing',
+  };
+}
+
 export function currentRound(session: GameSession): RoundSpec {
   return session.rounds[session.roundIndex]!;
 }

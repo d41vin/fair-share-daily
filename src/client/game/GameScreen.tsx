@@ -3,8 +3,9 @@ import type { MouseEvent } from 'react';
 import type { CutLine, RoundSpec, ThemeId } from '../../shared/types';
 import type { SubmitRoundResponse } from '../../server/routes/game';
 import { buildShareCard } from '../../shared/format';
+import type { ScoredRound } from '../../shared/geometry/scorer';
 import { getTheme } from '../theme/themes';
-import { currentRound, sessionReducer, startSession } from './gameSession';
+import { currentRound, resumeSession, sessionReducer, startSession } from './gameSession';
 import { ArchiveDrawer } from './ArchiveDrawer';
 import { EndCard } from './EndCard';
 import { RoundView } from './RoundView';
@@ -23,6 +24,8 @@ export type GameScreenProps = {
   submitRound?: (roundIndex: number, cuts: CutLine[]) => Promise<SubmitRoundResponse | null>;
   /** Fired when the last round is done and the verdict card shows. */
   onSessionComplete?: () => void;
+  /** Server-locked results, to resume a returning player where they left off. */
+  initialResults?: (ScoredRound | null)[];
 };
 
 /** Round-list shell: session state above, one remounted RoundView per round. */
@@ -37,8 +40,11 @@ export const GameScreen = ({
   onBuild,
   submitRound,
   onSessionComplete,
+  initialResults,
 }: GameScreenProps) => {
-  const [session, dispatch] = useReducer(sessionReducer, rounds, startSession);
+  const [session, dispatch] = useReducer(sessionReducer, undefined, () =>
+    initialResults ? resumeSession(rounds, initialResults) : startSession(rounds)
+  );
   const [crowdByRound, setCrowdByRound] = useState<Record<number, SubmitRoundResponse>>({});
   const [archiveOpen, setArchiveOpen] = useState(false);
   const theme = getTheme(themeId);

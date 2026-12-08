@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { BootstrapResponse, SubmitRoundResponse } from '../server/routes/game';
 import type { CutLine, RoundSpec, ThemeId } from '../shared/types';
+import type { ScoredRound } from '../shared/geometry/scorer';
 import { GameScreen } from './game/GameScreen';
 import { api } from './lib/api';
 import { clearGuestRun, loadGuestRun, upsertGuestRound } from './lib/guestStorage';
@@ -94,6 +95,31 @@ export const Game = () => {
   const themeId: ThemeId = data.postMeta.themeId ?? 'bakery';
   const dayNumber = data.postMeta.dayNumber ?? 1;
 
+  // Returning players resume from server-locked rounds instead of replaying.
+  const initialResults: (ScoredRound | null)[] | undefined =
+    data.userState.lockedResults.length > 0
+      ? rounds.map((_, index) => {
+          const locked = data.userState.lockedResults.find(
+            (entry) => entry.roundIndex === index
+          );
+          if (!locked) return null;
+          return {
+            roundIndex: index,
+            areaScore: 0,
+            constraintScore: 0,
+            roundScore: locked.roundScore,
+            pieces: [],
+            cutLines: locked.cuts,
+            pieceScores: [],
+            invalidCuts: false,
+            pieceCountPenalty: 0,
+            sliverCount: 0,
+            notes: [],
+            parCuts: locked.parCuts,
+          };
+        })
+      : undefined;
+
   const handleRoundSubmit = async (
     roundIndex: number,
     cuts: CutLine[]
@@ -152,6 +178,7 @@ export const Game = () => {
       onShare={handleShare}
       onJoin={handleJoin}
       onBuild={(event) => requestExpandedMode(event.nativeEvent, 'editor')}
+      {...(initialResults ? { initialResults } : {})}
     />
   );
 };
