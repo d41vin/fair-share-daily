@@ -3,7 +3,7 @@ import { createDevvitTest } from '@devvit/test/server/vitest';
 import { Hono } from 'hono';
 import { expect } from 'vitest';
 import { createRedisStore } from '../services/redisStore';
-import { fallbackDailyPack } from './game';
+import { getDailyPack } from '../../shared/data/packs';
 import { createInternalRouter, utcYmd, type InternalReddit } from './internal';
 
 const test = createDevvitTest();
@@ -29,7 +29,7 @@ function makeApp(redditClient: InternalReddit = reddit): {
       },
       reddit: redditClient,
       now: () => NOW,
-      getDailyPack: fallbackDailyPack,
+      getDailyPack,
     })
   );
   return { app, store };

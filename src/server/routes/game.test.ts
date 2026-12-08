@@ -3,7 +3,10 @@ import { createDevvitTest } from '@devvit/test/server/vitest';
 import { Hono } from 'hono';
 import { expect } from 'vitest';
 import { createRedisStore, type RedisStore } from '../services/redisStore';
-import { createGameRouter, fallbackDailyPack, type RequestContext } from './game';
+import { getDailyPack } from '../../shared/data/packs';
+import { cutFromPoints } from '../../shared/geometry/hough';
+import { boardOrigin } from '../../shared/geometry/scorer';
+import { createGameRouter, type RequestContext } from './game';
 
 const test = createDevvitTest();
 
@@ -152,9 +155,18 @@ test('game: practice rounds never touch the crowd heatmap', async () => {
 
 test('game: submit-round rejects a cut through a pillar', async () => {
   await seedDailyMeta(createRedisStore(redis));
+  const round = getDailyPack(8).rounds[1];
+  const pillar = round.items.find((item) => item.kind === 'pillar');
+  expect(pillar).toBeDefined();
+  if (!pillar) return;
+  const cut = cutFromPoints(
+    { x: pillar.at.x - 120, y: pillar.at.y + 40 },
+    { x: pillar.at.x + 120, y: pillar.at.y - 40 },
+    boardOrigin(round)
+  );
   const res = await postJson(makeApp(), '/api/submit-round', {
     roundIndex: 1,
-    cuts: [{ theta: Math.PI / 2, rho: 0 }],
+    cuts: [cut],
   });
   expect(res.status).toBe(400);
   const body: unknown = await res.json();
@@ -235,20 +247,10 @@ test('game: sync-guest-run replays rounds, completes the run and reports the cou
   await seedDailyMeta(store);
   const res = await postJson(makeApp(), '/api/sync-guest-run', {
     postId: POST_ID,
-    rounds: [
-      { roundIndex: 0, cuts: [{ theta: 0, rho: 0 }] },
-      { roundIndex: 1, cuts: [{ theta: Math.PI / 2, rho: -170 }, { theta: Math.PI / 2, rho: 170 }] },
-      { roundIndex: 2, cuts: [{ theta: 0, rho: 0 }, { theta: 0, rho: 300 }] },
-      {
-        roundIndex: 3,
-        cuts: [
-          { theta: 0, rho: 0 },
-          { theta: Math.PI / 2, rho: 0 },
-          { theta: 0, rho: -500 },
-        ],
-      },
-      { roundIndex: 4, cuts: [{ theta: Math.PI / 2, rho: 0 }] },
-    ],
+    rounds: getDailyPack(8).rounds.map((round, roundIndex) => ({
+      roundIndex,
+      cuts: round.parCuts ?? (round.priorCut ? [round.priorCut] : []),
+    })),
   });
   expect(res.status).toBe(200);
   const body: unknown = await res.json();
@@ -290,9 +292,9 @@ test('game: archive lists daily and UGC posts with completion state', async () =
   });
 });
 
-test('game: fallback packs are deterministic and shaped for all five round kinds', () => {
-  const a = fallbackDailyPack(8);
-  const b = fallbackDailyPack(8);
+test('game: daily packs are deterministic and shaped for all five round kinds', () => {
+  const a = getDailyPack(8);
+  const b = getDailyPack(8);
   expect(a).toEqual(b);
   expect(a.rounds.map((round) => round.kind)).toEqual([
     'ham_sandwich',
@@ -301,5 +303,5 @@ test('game: fallback packs are deterministic and shaped for all five round kinds
     'master_portion',
     'reddit_split',
   ]);
-  expect(fallbackDailyPack(9).themeId).not.toBe(a.themeId);
+  expect(getDailyPack(9).themeId).not.toBe(a.themeId);
 });

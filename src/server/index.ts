@@ -1,7 +1,8 @@
 import { serve } from '@hono/node-server';
 import { context, createServer, getServerPort, reddit, redis } from '@devvit/web/server';
 import { Hono } from 'hono';
-import { createGameRouter, fallbackDailyPack } from './routes/game';
+import { getDailyPack } from '../shared/data/packs';
+import { createGameRouter } from './routes/game';
 import { createInternalRouter } from './routes/internal';
 import { createSocialRouter } from './routes/social';
 import { createUgcRouter } from './routes/ugc';
@@ -17,7 +18,7 @@ app.route('/api', createSocialRouter({ store, context, reddit, now }));
 app.route('/api', createUgcRouter());
 app.route(
   '/internal',
-  createInternalRouter({ store, context, reddit, now, getDailyPack: fallbackDailyPack })
+  createInternalRouter({ store, context, reddit, now, getDailyPack })
 );
 
 serve({

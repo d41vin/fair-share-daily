@@ -9,7 +9,11 @@ import type { JsonObject, T2, T3 } from '@devvit/web/shared';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { angleFamily, binCenter, toHoughBin } from '../../shared/geometry/hough';
+import { toHoughBin } from '../../shared/geometry/hough';
+import { getDailyPack } from '../../shared/data/packs';
+import { clusterCuts, type HeatmapBin } from '../../shared/heatmap/cluster';
+import { crowdConsensus } from '../../shared/heatmap/consensus';
+import { compositeScore, geometryTieBreak } from '../../shared/dailyScore';
 import {
   boardRadius,
   medalFor,
@@ -20,7 +24,6 @@ import {
 import type {
   BoardItem,
   CutLine,
-  DailyPack,
   Polygon,
   RoundKind,
   RoundSpec,
@@ -83,125 +86,8 @@ export const THEME_LABELS: Record<ThemeId, string> = {
   botanical: 'Botanical Studies',
 };
 
-const THEME_ORDER: readonly ThemeId[] = [
-  'bakery',
-  'blueprints',
-  'stained-glass',
-  'bento',
-  'archipelago',
-  'quilt',
-  'botanical',
-];
-
 export function themeLabel(themeId: ThemeId | undefined): string {
   return themeId === undefined ? 'Tabletop Edition' : THEME_LABELS[themeId];
-}
-
-const BOARD: Polygon = [
-  { x: 0, y: 0 },
-  { x: 1000, y: 0 },
-  { x: 1000, y: 1000 },
-  { x: 0, y: 1000 },
-];
-
-/**
- * Deterministic placeholder pack used until the solver-generated
- * `src/shared/data/dailyPacks.json` bank lands. Same day number always yields
- * the same pack so posts and bootstrap stay in sync.
- */
-export function fallbackDailyPack(dayNumber: number): DailyPack {
-  const themeId = THEME_ORDER[dayNumber % THEME_ORDER.length] ?? 'bakery';
-  const rounds: [RoundSpec, RoundSpec, RoundSpec, RoundSpec, RoundSpec] = [
-    {
-      kind: 'ham_sandwich',
-      cutBudget: 1,
-      targets: [0.5, 0.5],
-      shapes: [BOARD],
-      items: [
-        { id: 'fig-a', kind: 'topping', at: { x: 250, y: 250 }, radius: 36, group: 'fig' },
-        { id: 'fig-b', kind: 'topping', at: { x: 750, y: 750 }, radius: 36, group: 'fig' },
-        {
-          id: 'rosemary-a',
-          kind: 'topping',
-          at: { x: 250, y: 750 },
-          radius: 32,
-          group: 'rosemary',
-        },
-        {
-          id: 'rosemary-b',
-          kind: 'topping',
-          at: { x: 750, y: 250 },
-          radius: 32,
-          group: 'rosemary',
-        },
-      ],
-      parCuts: [{ theta: 0, rho: 0 }],
-    },
-    {
-      kind: 'pillar_split',
-      cutBudget: 2,
-      targets: [1 / 3, 1 / 3, 1 / 3],
-      shapes: [BOARD],
-      items: [{ id: 'pillar', kind: 'pillar', at: { x: 500, y: 500 }, radius: 40 }],
-      parCuts: [
-        { theta: Math.PI / 2, rho: -166.67 },
-        { theta: Math.PI / 2, rho: 166.67 },
-      ],
-    },
-    {
-      kind: 'unequal_heirs',
-      cutBudget: 2,
-      targets: [0.5, 0.3, 0.2],
-      shapes: [BOARD],
-      items: [
-        {
-          id: 'crown',
-          kind: 'treasure',
-          at: { x: 250, y: 500 },
-          radius: 26,
-          targetPiece: 0,
-        },
-        {
-          id: 'compass',
-          kind: 'treasure',
-          at: { x: 650, y: 500 },
-          radius: 26,
-          targetPiece: 1,
-        },
-        { id: 'key', kind: 'treasure', at: { x: 900, y: 500 }, radius: 26, targetPiece: 2 },
-      ],
-      parCuts: [
-        { theta: 0, rho: 0 },
-        { theta: 0, rho: 300 },
-      ],
-    },
-    {
-      kind: 'master_portion',
-      cutBudget: 3,
-      targets: [0.25, 0.25, 0.25, 0.25],
-      shapes: [BOARD],
-      items: [
-        { id: 'g1', kind: 'garnish', at: { x: 250, y: 250 }, radius: 24 },
-        { id: 'g2', kind: 'garnish', at: { x: 750, y: 250 }, radius: 24 },
-        { id: 'g3', kind: 'garnish', at: { x: 250, y: 750 }, radius: 24 },
-        { id: 'g4', kind: 'garnish', at: { x: 750, y: 750 }, radius: 24 },
-      ],
-      parCuts: [
-        { theta: 0, rho: 0 },
-        { theta: Math.PI / 2, rho: 0 },
-        { theta: 0, rho: -500 },
-      ],
-    },
-    {
-      kind: 'reddit_split',
-      cutBudget: 1,
-      targets: [],
-      shapes: [BOARD],
-      items: [],
-      priorCut: { theta: Math.PI / 2, rho: 0 },
-    },
-  ];
-  return { dayNumber, themeId, rounds };
 }
 
 // ---------------------------------------------------------------------------
@@ -254,7 +140,7 @@ async function resolveRounds(
     const spec = await deps.store.getUgcSpec(postId);
     return spec !== undefined ? [spec.round] : [];
   }
-  const pack = fallbackDailyPack(meta.dayNumber ?? 1);
+  const pack = getDailyPack(meta.dayNumber ?? 1);
   return [...pack.rounds];
 }
 
@@ -324,17 +210,35 @@ export type HeatmapSummary = {
   consensus: CrowdConsensus;
 };
 
-type BinEntry = { key: string; theta: number; rho: number; count: number };
+const PRIOR_WEIGHT = 6;
 
-function signedAngleDiff(a: number, b: number): number {
-  let d = a - b;
-  while (d > Math.PI / 2) d -= Math.PI;
-  while (d < -Math.PI / 2) d += Math.PI;
-  return d;
+/** Weighted circular mean orientation + weighted median offset (shared engine). */
+export function computeCrowdConsensus(
+  bins: Record<string, number>,
+  priorCut: CutLine | undefined,
+  radius: number
+): CrowdConsensus {
+  const realBins = toHeatmapBins(bins);
+  if (realBins.length === 0 && priorCut === undefined) {
+    return { theta: 0, rho: 0, totalWeight: 0, splitVerdict: false, hasData: false };
+  }
+  const result = crowdConsensus(
+    realBins,
+    radius,
+    priorCut ?? { theta: 0, rho: 0 },
+    priorCut ? PRIOR_WEIGHT : 0
+  );
+  return {
+    theta: result.cut.theta,
+    rho: result.cut.rho,
+    totalWeight: result.realPlays + (priorCut ? PRIOR_WEIGHT : 0),
+    splitVerdict: result.splitVerdict,
+    hasData: true,
+  };
 }
 
-function binEntries(bins: Record<string, number>, radius: number): BinEntry[] {
-  const entries: BinEntry[] = [];
+function toHeatmapBins(bins: Record<string, number>): HeatmapBin[] {
+  const out: HeatmapBin[] = [];
   for (const key of Object.keys(bins)) {
     const count = bins[key];
     if (count === undefined || count <= 0) continue;
@@ -342,102 +246,20 @@ function binEntries(bins: Record<string, number>, radius: number): BinEntry[] {
     const t = Number(parts[0]);
     const r = Number(parts[1]);
     if (!Number.isInteger(t) || !Number.isInteger(r)) continue;
-    const center = binCenter(t, r, radius);
-    entries.push({ key, theta: center.theta, rho: center.rho, count });
+    out.push({ t, r, count });
   }
-  entries.sort((a, b) => b.count - a.count);
-  return entries;
-}
-
-function weightedMedian(values: { value: number; weight: number }[]): number {
-  const sorted = [...values].sort((a, b) => a.value - b.value);
-  const total = sorted.reduce((sum, entry) => sum + entry.weight, 0);
-  if (total === 0) return 0;
-  let accumulated = 0;
-  for (const entry of sorted) {
-    accumulated += entry.weight;
-    if (accumulated >= total / 2) return entry.value;
-  }
-  return sorted[sorted.length - 1]?.value ?? 0;
-}
-
-const PRIOR_WEIGHT = 6;
-
-/** Weighted circular mean orientation + weighted median offset. */
-export function computeCrowdConsensus(
-  bins: Record<string, number>,
-  priorCut: CutLine | undefined,
-  radius: number
-): CrowdConsensus {
-  const entries = binEntries(bins, radius);
-  if (entries.length === 0 && priorCut === undefined) {
-    return { theta: 0, rho: 0, totalWeight: 0, splitVerdict: false, hasData: false };
-  }
-  let cos2 = 0;
-  let sin2 = 0;
-  let weight = 0;
-  for (const entry of entries) {
-    cos2 += entry.count * Math.cos(2 * entry.theta);
-    sin2 += entry.count * Math.sin(2 * entry.theta);
-    weight += entry.count;
-  }
-  if (priorCut !== undefined) {
-    cos2 += PRIOR_WEIGHT * Math.cos(2 * priorCut.theta);
-    sin2 += PRIOR_WEIGHT * Math.sin(2 * priorCut.theta);
-    weight += PRIOR_WEIGHT;
-  }
-  const rawTheta = Math.atan2(sin2, cos2) / 2;
-  const theta = ((rawTheta % Math.PI) + Math.PI) % Math.PI;
-
-  const projections: { value: number; weight: number }[] = [];
-  for (const entry of entries) {
-    const aligned = Math.cos(signedAngleDiff(entry.theta, theta)) >= 0 ? 1 : -1;
-    projections.push({ value: aligned * entry.rho, weight: entry.count });
-  }
-  if (priorCut !== undefined) {
-    const aligned = Math.cos(signedAngleDiff(priorCut.theta, theta)) >= 0 ? 1 : -1;
-    projections.push({ value: aligned * priorCut.rho, weight: PRIOR_WEIGHT });
-  }
-  const rho = weightedMedian(projections);
-
-  const totalCuts = entries.reduce((sum, entry) => sum + entry.count, 0);
-  let opposing = 0;
-  for (const entry of entries) {
-    if (Math.abs(signedAngleDiff(entry.theta, theta)) > Math.PI / 4) {
-      opposing += entry.count;
-    }
-  }
-  return {
-    theta,
-    rho,
-    totalWeight: weight,
-    splitVerdict: totalCuts > 0 && opposing / totalCuts > 0.3,
-    hasData: true,
-  };
+  return out;
 }
 
 /** Top distinct strategy clusters, labelled with a human angle family. */
 export function clusterBins(bins: Record<string, number>, radius: number): CrowdCluster[] {
-  const entries = binEntries(bins, radius);
-  const total = entries.reduce((sum, entry) => sum + entry.count, 0);
-  if (total === 0) return [];
-  const picked: BinEntry[] = [];
-  for (const entry of entries) {
-    if (picked.length >= 3) break;
-    const distinct = picked.every((other) => {
-      const angleDiff = Math.abs(signedAngleDiff(entry.theta, other.theta));
-      const rhoDiff = Math.abs(entry.rho - other.rho) / (radius || 1);
-      return angleDiff >= (20 * Math.PI) / 180 || rhoDiff >= 0.25;
-    });
-    if (distinct) picked.push(entry);
-  }
-  return picked.map((entry) => ({
-    key: entry.key,
-    label: angleFamily(entry.theta),
-    share: entry.count / total,
-    count: entry.count,
-    theta: entry.theta,
-    rho: entry.rho,
+  return clusterCuts(toHeatmapBins(bins), radius).map((cluster) => ({
+    key: toHoughBin({ theta: cluster.theta, rho: cluster.rho }, radius).key,
+    label: cluster.label,
+    share: cluster.share,
+    count: Math.round(cluster.weight),
+    theta: cluster.theta,
+    rho: cluster.rho,
   }));
 }
 
@@ -798,11 +620,8 @@ async function completeRun(
   }
 
   try {
-    const total = play.rounds.reduce((sum, round) => sum + round.roundScore, 0);
-    const composite = round1(total / play.rounds.length);
-    const tieBreak = Math.round(
-      play.rounds.reduce((sum, round) => sum + round.areaScore, 0)
-    );
+    const composite = round1(compositeScore(play.rounds.map((round) => round.roundScore)));
+    const tieBreak = geometryTieBreak(play.rounds.map((round) => round.roundScore));
     await deps.store.addScore(view.postId, userId, composite, tieBreak);
     await deps.store.incrementPostPlayCount(view.postId);
 
