@@ -1,5 +1,6 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import type { CutLine, RoundSpec, ThemeId } from '../../shared/types';
+import type { SubmitRoundResponse } from '../../server/routes/game';
 import { buildShareCard } from '../../shared/format';
 import { getTheme } from '../theme/themes';
 import { currentRound, sessionReducer, startSession } from './gameSession';
@@ -17,9 +18,9 @@ export type GameScreenProps = {
   onJoin?: () => void;
   onBuild?: () => void;
   onArchive?: () => void;
-  /** Fired once per locked round (server submission lives in the entry point). */
-  onRoundSubmit?: (roundIndex: number, cuts: CutLine[]) => void;
-  /** Fired when the fifth round is done and the verdict card shows. */
+  /** Server round submission; the response feeds the crowd reveal. */
+  submitRound?: (roundIndex: number, cuts: CutLine[]) => Promise<SubmitRoundResponse | null>;
+  /** Fired when the last round is done and the verdict card shows. */
   onSessionComplete?: () => void;
 };
 
@@ -34,10 +35,11 @@ export const GameScreen = ({
   onJoin,
   onBuild,
   onArchive,
-  onRoundSubmit,
+  submitRound,
   onSessionComplete,
 }: GameScreenProps) => {
   const [session, dispatch] = useReducer(sessionReducer, rounds, startSession);
+  const [crowdByRound, setCrowdByRound] = useState<Record<number, SubmitRoundResponse>>({});
   const theme = getTheme(themeId);
   const roundScores = session.results.map((result) => result?.roundScore ?? 0);
 
@@ -85,8 +87,11 @@ export const GameScreen = ({
         themeId={themeId}
         roundIndex={session.roundIndex}
         result={result}
+        {...(crowdByRound[session.roundIndex]
+          ? { crowd: crowdByRound[session.roundIndex] }
+          : {})}
         onCommit={(cuts) => {
-          onRoundSubmit?.(session.roundIndex, cuts);
+          const roundIndex = session.roundIndex;
           dispatch({
             type: 'commitRound',
             cuts,
@@ -94,6 +99,13 @@ export const GameScreen = ({
               ? { consensusCut: spec.priorCut }
               : {}),
           });
+          if (submitRound) {
+            void submitRound(roundIndex, cuts).then((response) => {
+              if (response) {
+                setCrowdByRound((previous) => ({ ...previous, [roundIndex]: response }));
+              }
+            });
+          }
         }}
         onNext={() => dispatch({ type: 'nextRound', now: Date.now() })}
       />

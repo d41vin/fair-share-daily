@@ -4,7 +4,7 @@ import { showLoginPrompt, showToast } from '@devvit/web/client';
 import { StrictMode, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { BootstrapResponse } from '../server/routes/game';
+import type { BootstrapResponse, SubmitRoundResponse } from '../server/routes/game';
 import type { CutLine, RoundSpec, ThemeId } from '../shared/types';
 import { GameScreen } from './game/GameScreen';
 import { api } from './lib/api';
@@ -94,11 +94,17 @@ export const Game = () => {
   const themeId: ThemeId = data.postMeta.themeId ?? 'bakery';
   const dayNumber = data.postMeta.dayNumber ?? 1;
 
-  const handleRoundSubmit = (roundIndex: number, cuts: CutLine[]) => {
+  const handleRoundSubmit = async (
+    roundIndex: number,
+    cuts: CutLine[]
+  ): Promise<SubmitRoundResponse | null> => {
     if (!isLoggedIn) upsertGuestRound(data.postId, { roundIndex, cuts }, dayNumber);
-    void api.submitRound({ roundIndex, cuts }).catch((err: unknown) => {
+    try {
+      return await api.submitRound({ roundIndex, cuts });
+    } catch (err) {
       console.error('Round submit failed', err);
-    });
+      return null;
+    }
   };
 
   const handleSessionComplete = () => {
@@ -141,7 +147,7 @@ export const Game = () => {
       themeId={themeId}
       {...(data.userState.username ? { username: data.userState.username } : {})}
       streak={data.userState.streak}
-      onRoundSubmit={handleRoundSubmit}
+      submitRound={handleRoundSubmit}
       onSessionComplete={handleSessionComplete}
       onShare={handleShare}
       onJoin={handleJoin}

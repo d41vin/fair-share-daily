@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CutLine, RoundSpec, ThemeId } from '../../shared/types';
 import type { ScoredRound } from '../../shared/geometry/scorer';
-import { boardOrigin } from '../../shared/geometry/scorer';
+import { boardOrigin, boardRadius } from '../../shared/geometry/scorer';
 import { cutPointsInBox } from '../../shared/geometry/hough';
 import { formatPercent, roundRule, roundTitle } from '../../shared/format';
 import { getTheme } from '../theme/themes';
@@ -11,11 +11,22 @@ import { useSlicer } from './useSlicer';
 import { validateCut } from './sliceMath';
 import { useElementSize } from './useElementSize';
 
+/** Narrow view of the server's round response; the full DTO is assignable. */
+export type CrowdReveal = {
+  heatmapBins: Record<string, number>;
+  clusters: { label: string; share: number }[];
+  crowdConsensus: { theta: number; rho: number; splitVerdict: boolean; hasData: boolean };
+  percentile: number | null;
+  parCuts: CutLine[];
+};
+
 export type RoundViewProps = {
   spec: RoundSpec;
   themeId: ThemeId;
   roundIndex: number;
   result: ScoredRound | null;
+  /** Server heatmap / consensus for this round, once it arrives. */
+  crowd?: CrowdReveal;
   onCommit: (cuts: CutLine[]) => void;
   onNext: () => void;
 };
@@ -24,11 +35,23 @@ const BOARD_BOX = { minX: 0, minY: 0, maxX: 1000, maxY: 1000 };
 const LOUPE_SIZE = 84;
 const LOUPE_ZOOM = 2.2;
 
+function parseHeatmapBins(record: Record<string, number>): { t: number; r: number; count: number }[] {
+  const bins: { t: number; r: number; count: number }[] = [];
+  for (const [key, count] of Object.entries(record)) {
+    const [tRaw, rRaw] = key.split(':');
+    const t = Number(tRaw);
+    const r = Number(rRaw);
+    if (Number.isFinite(t) && Number.isFinite(r) && count > 0) bins.push({ t, r, count });
+  }
+  return bins;
+}
+
 export const RoundView = ({
   spec,
   themeId,
   roundIndex,
   result,
+  crowd,
   onCommit,
   onNext,
 }: RoundViewProps) => {
@@ -38,6 +61,7 @@ export const RoundView = ({
   const loupeRef = useRef<HTMLCanvasElement>(null);
   const pointerTypeRef = useRef('mouse');
   const [confirmBeforeSlice, setConfirmBeforeSlice] = useState(false);
+  const [showOptimal, setShowOptimal] = useState(false);
   const size = useElementSize(wrapRef);
   const transform = useMemo(
     () => createBoardTransform(size.width, size.height, 1, 10),
@@ -89,6 +113,23 @@ export const RoundView = ({
       if (segment) cut = { a: segment.a, b: segment.b, state: 'valid' };
     }
 
+    const heatmap =
+      result && crowd
+        ? {
+            bins: parseHeatmapBins(crowd.heatmapBins),
+            radius: boardRadius(spec, origin),
+            origin,
+          }
+        : undefined;
+    const consensus =
+      result && crowd && crowd.crowdConsensus.hasData
+        ? { theta: crowd.crowdConsensus.theta, rho: crowd.crowdConsensus.rho }
+        : undefined;
+    const optimal =
+      result && crowd && showOptimal && crowd.parCuts[0] !== undefined
+        ? crowd.parCuts[0]
+        : undefined;
+
     drawScene(ctx, {
       round: sceneRound,
       theme,
@@ -97,6 +138,9 @@ export const RoundView = ({
       dpr,
       inset: 10,
       ...(cut ? { cut } : {}),
+      ...(heatmap && heatmap.bins.length > 0 ? { heatmap } : {}),
+      ...(consensus ? { consensus } : {}),
+      ...(optimal ? { optimal } : {}),
     });
 
     // Precision loupe: magnified copy of the canvas around the true cut point.
@@ -136,7 +180,7 @@ export const RoundView = ({
         lctx.clearRect(0, 0, loupe.width, loupe.height);
       }
     }
-  }, [size, spec, theme, slicer.pieces, slicer.state, result]);
+  }, [size, spec, theme, slicer.pieces, slicer.state, result, crowd, showOptimal]);
 
   const loupeVisible = slicer.state.dragging && pointerTypeRef.current === 'touch';
 
@@ -286,6 +330,35 @@ export const RoundView = ({
                 </span>
               ) : null}
             </div>
+            {crowd ? (
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                {crowd.clusters.slice(0, 2).map((cluster, i) => (
+                  <span key={`${cluster.label}-${i}`} className="chip" style={{ fontSize: 10 }}>
+                    {Math.round(cluster.share * 100)}% {cluster.label}
+                  </span>
+                ))}
+                {crowd.percentile !== null ? (
+                  <span className="chip" style={{ fontSize: 10 }}>
+                    Top {Math.max(1, Math.round(100 - crowd.percentile))}%
+                  </span>
+                ) : null}
+                {crowd.crowdConsensus.splitVerdict ? (
+                  <span className="chip chip--accent" style={{ fontSize: 10 }}>
+                    Split verdict
+                  </span>
+                ) : null}
+                {crowd.parCuts.length > 0 ? (
+                  <button
+                    className="chip"
+                    style={{ cursor: 'pointer' }}
+                    aria-pressed={showOptimal}
+                    onClick={() => setShowOptimal((value) => !value)}
+                  >
+                    Optimal {showOptimal ? '●' : '○'}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
             {result.notes.length > 0 ? (
               <div className="type-muted" style={{ fontSize: 13 }}>
                 {result.notes.join(' · ')}
