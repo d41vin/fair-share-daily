@@ -1,9 +1,11 @@
 import { useEffect, useReducer, useState } from 'react';
+import type { MouseEvent } from 'react';
 import type { CutLine, RoundSpec, ThemeId } from '../../shared/types';
 import type { SubmitRoundResponse } from '../../server/routes/game';
 import { buildShareCard } from '../../shared/format';
 import { getTheme } from '../theme/themes';
 import { currentRound, sessionReducer, startSession } from './gameSession';
+import { ArchiveDrawer } from './ArchiveDrawer';
 import { EndCard } from './EndCard';
 import { RoundView } from './RoundView';
 
@@ -16,8 +18,7 @@ export type GameScreenProps = {
   streak?: number;
   onShare?: (text: string) => void;
   onJoin?: () => void;
-  onBuild?: () => void;
-  onArchive?: () => void;
+  onBuild?: (event: MouseEvent<HTMLButtonElement>) => void;
   /** Server round submission; the response feeds the crowd reveal. */
   submitRound?: (roundIndex: number, cuts: CutLine[]) => Promise<SubmitRoundResponse | null>;
   /** Fired when the last round is done and the verdict card shows. */
@@ -34,12 +35,12 @@ export const GameScreen = ({
   onShare,
   onJoin,
   onBuild,
-  onArchive,
   submitRound,
   onSessionComplete,
 }: GameScreenProps) => {
   const [session, dispatch] = useReducer(sessionReducer, rounds, startSession);
   const [crowdByRound, setCrowdByRound] = useState<Record<number, SubmitRoundResponse>>({});
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const theme = getTheme(themeId);
   const roundScores = session.results.map((result) => result?.roundScore ?? 0);
 
@@ -60,19 +61,22 @@ export const GameScreen = ({
       crowdScore: roundScores[roundScores.length - 1] ?? 0,
     });
     return (
-      <EndCard
-        dayNumber={dayNumber}
-        themeName={theme.name}
-        roundScores={roundScores}
-        composite={session.composite}
-        medal={session.medal}
-        streak={streak}
-        {...(username ? { username } : {})}
-        onShare={() => onShare?.(shareText)}
-        onJoin={() => onJoin?.()}
-        onBuild={() => onBuild?.()}
-        onArchive={() => onArchive?.()}
-      />
+      <>
+        <EndCard
+          dayNumber={dayNumber}
+          themeName={theme.name}
+          roundScores={roundScores}
+          composite={session.composite}
+          medal={session.medal}
+          streak={streak}
+          {...(username ? { username } : {})}
+          onShare={() => onShare?.(shareText)}
+          onJoin={() => onJoin?.()}
+          onBuild={(event) => onBuild?.(event)}
+          onArchive={() => setArchiveOpen(true)}
+        />
+        {archiveOpen ? <ArchiveDrawer onClose={() => setArchiveOpen(false)} /> : null}
+      </>
     );
   }
 

@@ -1,6 +1,6 @@
 import './index.css';
 
-import { showLoginPrompt, showToast } from '@devvit/web/client';
+import { showLoginPrompt, requestExpandedMode, showToast } from '@devvit/web/client';
 import { StrictMode, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -151,8 +151,7 @@ export const Game = () => {
       onSessionComplete={handleSessionComplete}
       onShare={handleShare}
       onJoin={handleJoin}
-      onBuild={() => showToast('The puzzle sculptor opens next')}
-      onArchive={() => showToast('The archive drawer opens next')}
+      onBuild={(event) => requestExpandedMode(event.nativeEvent, 'editor')}
     />
   );
 };

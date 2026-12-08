@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { MouseEvent } from 'react';
 import { formatPercent } from '../../shared/format';
 import { playSound } from '../audio/synth';
 
@@ -12,7 +13,7 @@ export type EndCardProps = {
   username?: string;
   onShare: () => void;
   onJoin: () => void;
-  onBuild: () => void;
+  onBuild: (event: MouseEvent<HTMLButtonElement>) => void;
   onArchive: () => void;
 };
 
