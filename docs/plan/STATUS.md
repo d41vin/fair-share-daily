@@ -3,34 +3,32 @@
 > Single source of truth for resuming work. Update after every approved package.
 
 ## Now
-- **M1 (Geometry Core) is complete.**
-- Three builder subagents are running in parallel on disjoint file sets:
-  - **S01** server + Redis layer (`src/server/**`)
-  - **S02** visual system + Canvas tabletop renderer (`src/client/{canvas,theme,styles}/**`)
-  - **S03** shape library + verified puzzle bank (`src/shared/data/**`, `tools/generate-puzzles.ts`, `tools/verify-packs.ts`)
-- Orchestrator (this session) just finished the client slicing core and the 5-round session state machine.
-- Next orchestrator work: integrate the three subagent outputs, then build the real game screen, splash card, end card, and UGC editor.
+- **M0, M1 complete.** M2–M5 largely built.
+- **S03** (shape library + verified puzzle bank) is the last running builder subagent.
+- Orchestrator just added: real game entry (bootstrap API + guest sync), round screen with loupe/HUD/reveal, live crowd heatmap reveal, inline splash card, archive drawer, procedural audio, self-hosted fonts, README + submission runbook.
 
 ## Done
-- All specs read and reviewed; Devvit docs/schema verified against the real 0.15.x sources.
-- Repo initialized, remote set, `main` pushed: github.com/d41vin/fair-share-daily.
-- Docs under `docs/specs/` + `docs/research/`; agent rules in `AGENTS.md`; plan memory in `docs/plan/`.
-- Devvit Web scaffold (Vite + React 19 + Hono), build + typecheck green.
-- Geometry: polygon math, polylabel, exact non-convex clipper, Hough encoding, obstacle intersections, exact scorer, deterministic solver, heatmap clustering + crowd consensus. 46+ tests incl. 250-case fuzz.
-- Shared: daily composite scoring, spoiler-free share cards, UGC validation.
-- Client: board transforms, thumb-offset sightline, cut validation, slicer reducer + pointer hook, guest localStorage, five-round game session state machine.
-- Devvit CLI login completed by user (`u/Latter-Estimate-1915`).
+- Specs reviewed; Devvit docs/schema/type definitions verified (0.15.7).
+- Repo pushed to github.com/d41vin/fair-share-daily; docs committed.
+- Geometry engine complete: polygon math, exact non-convex clipper, Hough, intersections, scorer, solver, clustering, consensus, 46+ tests.
+- Shared: daily scoring, share cards, UGC validation.
+- Server (S01): Redis store, authoritative game API, social routes, triggers/scheduler, flair, 47 tests.
+- Visual system (S02): tokens, 7 themes, deterministic Canvas2D tabletop renderer, heatmap renderer, BoardPreview, 23 tests.
+- Client: slicing interaction core, 5-round session machine, GameScreen/RoundView/EndCard, API wrapper, guest storage + sync, archive drawer, audio synth.
+- Fonts bundled locally (zero runtime fetch).
+- Devvit CLI logged in by user (`u/Latter-Estimate-1915`).
 
 ## Blocked
 (nothing currently)
 
 ## Next Packages
-1. Review + integrate S01 / S02 / S03 outputs (each gets its own review entry and commit).
-2. Game screen: round HUD, canvas integration, reveal card, end card.
-3. Inline splash card + expanded-mode launch.
-4. Server/client API wrapper + guest sync wiring.
-5. UGC editor.
-6. Demo subreddit seeding + mobile audit + anti-AI-slop audit.
+1. Review + integrate S03 output; swap the server's fallback pack for the shared bank loader.
+2. Replace the server's local consensus/cluster math with `src/shared/heatmap/*`.
+3. Unify server composite/tie-break with `src/shared/dailyScore.ts`.
+4. UGC editor (sculptor + solver gate) and real `/api/ugc/create`.
+5. Deterministic demo seeder.
+6. `devvit playtest` end-to-end on desktop + mobile; fix viewport/scroll issues.
+7. Final QA: narrow inline widths, logged-out flow, build/typecheck/tests green.
 
 ## Deletion Candidates
 (none)
