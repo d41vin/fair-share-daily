@@ -6,6 +6,6 @@
     "lib": ["WebWorker", "ES2023"],
     "rootDir": "../src/shared"
   },
-  "include": ["../src/shared/**/*"],
+  "include": ["../src/shared/**/*", "../src/shared/**/*.json"],
   "exclude": []
 }
