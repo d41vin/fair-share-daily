@@ -3,26 +3,15 @@ import { cutFromPoints, cutToHalfPlane } from '../../shared/geometry/hough';
 import { cutIntersectsCircle, segmentIntersectsPolygon } from '../../shared/geometry/intersections';
 import { pointInPolygon, vdist } from '../../shared/geometry/polygon';
 import { boardOrigin } from '../../shared/geometry/scorer';
+import { createBoardTransform, BOARD_SIZE, type BoardTransform } from '../canvas/transform';
 
-export const BOARD_SIZE = 1000;
+export { BOARD_SIZE };
+export type { BoardTransform };
+
 export const MIN_STROKE_PX = 28;
 
-/** Maps canonical board space [0,1000]^2 into a canvas box, letterboxed. */
-export type BoardTransform = {
-  scale: number;
-  offsetX: number;
-  offsetY: number;
-};
-
 export function fitBoard(width: number, height: number, padding = 0): BoardTransform {
-  const availW = Math.max(1, width - padding * 2);
-  const availH = Math.max(1, height - padding * 2);
-  const scale = Math.min(availW, availH) / BOARD_SIZE;
-  return {
-    scale,
-    offsetX: (width - BOARD_SIZE * scale) / 2,
-    offsetY: (height - BOARD_SIZE * scale) / 2,
-  };
+  return createBoardTransform(width, height, 1, padding);
 }
 
 export function screenToBoard(p: Vec2, t: BoardTransform): Vec2 {
