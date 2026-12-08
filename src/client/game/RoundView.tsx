@@ -5,6 +5,7 @@ import { boardOrigin, boardRadius } from '../../shared/geometry/scorer';
 import { cutPointsInBox } from '../../shared/geometry/hough';
 import { formatPercent, roundRule, roundTitle } from '../../shared/format';
 import { getTheme } from '../theme/themes';
+import { isMuted, playSound, setMuted } from '../audio/synth';
 import { createBoardTransform, boardToCanvas } from '../canvas/transform';
 import { drawScene, type SceneCut } from '../canvas/scene';
 import { useSlicer } from './useSlicer';
@@ -62,6 +63,8 @@ export const RoundView = ({
   const pointerTypeRef = useRef('mouse');
   const [confirmBeforeSlice, setConfirmBeforeSlice] = useState(false);
   const [showOptimal, setShowOptimal] = useState(false);
+  const [muted, setMutedState] = useState(isMuted);
+  const cutCount = useRef(0);
   const size = useElementSize(wrapRef);
   const transform = useMemo(
     () => createBoardTransform(size.width, size.height, 1, 10),
@@ -75,7 +78,19 @@ export const RoundView = ({
     onCommit: (cuts) => {
       if (cuts.length >= spec.cutBudget) onCommit(cuts);
     },
+    onRejected: (reason) => {
+      if (reason === 'blocked') playSound('blocked');
+    },
   });
+
+  useEffect(() => {
+    if (slicer.state.cuts.length > cutCount.current) playSound('slice');
+    cutCount.current = slicer.state.cuts.length;
+  }, [slicer.state.cuts.length]);
+
+  useEffect(() => {
+    if (result) playSound('reveal', { intensity: result.roundScore / 100 });
+  }, [result]);
 
   const cutsLeft = Math.max(0, spec.cutBudget - slicer.state.cuts.length);
   const canUndo = slicer.state.cuts.length > 0 || slicer.state.pending !== null;
@@ -218,15 +233,37 @@ export const RoundView = ({
           ))}
         </div>
         <span className="type-label">{roundTitle(spec.kind)}</span>
-        <button
-          className="icon-button"
-          aria-label={confirmBeforeSlice ? 'Disable confirm before slicing' : 'Enable confirm before slicing'}
-          aria-pressed={confirmBeforeSlice}
-          onClick={() => setConfirmBeforeSlice((value) => !value)}
-          style={{ background: confirmBeforeSlice ? 'var(--sage)' : undefined, color: confirmBeforeSlice ? 'var(--paper-elevated)' : undefined }}
-        >
-          ✓
-        </button>
+        <div className="row" style={{ gap: 4 }}>
+          <button
+            className="icon-button"
+            aria-label={muted ? 'Unmute sounds' : 'Mute sounds'}
+            aria-pressed={!muted}
+            onClick={() => {
+              const next = !muted;
+              setMuted(next);
+              setMutedState(next);
+            }}
+            style={{ opacity: muted ? 0.55 : 1 }}
+          >
+            ♪
+          </button>
+          <button
+            className="icon-button"
+            aria-label={
+              confirmBeforeSlice
+                ? 'Disable confirm before slicing'
+                : 'Enable confirm before slicing'
+            }
+            aria-pressed={confirmBeforeSlice}
+            onClick={() => setConfirmBeforeSlice((value) => !value)}
+            style={{
+              background: confirmBeforeSlice ? 'var(--sage)' : undefined,
+              color: confirmBeforeSlice ? 'var(--paper-elevated)' : undefined,
+            }}
+          >
+            ✓
+          </button>
+        </div>
       </header>
 
       <div

@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { formatPercent } from '../../shared/format';
+import { playSound } from '../audio/synth';
 
 export type EndCardProps = {
   dayNumber: number;
@@ -33,6 +35,10 @@ export const EndCard = ({
   onBuild,
   onArchive,
 }: EndCardProps) => {
+  useEffect(() => {
+    playSound('dailyComplete');
+  }, []);
+
   return (
     <main
       className="app-shell"

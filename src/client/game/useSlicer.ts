@@ -24,6 +24,8 @@ export type UseSlicerOptions = {
   transform: BoardTransform;
   confirmBeforeSlice?: boolean;
   onCommit?: (cuts: CutLine[]) => void;
+  /** Fired when a released stroke is discarded, for tactile/audio feedback. */
+  onRejected?: (reason: 'short' | 'blocked' | 'outside') => void;
 };
 
 export type SlicerBindings = {
@@ -52,6 +54,7 @@ export function useSlicer({
   transform,
   confirmBeforeSlice = false,
   onCommit,
+  onRejected,
 }: UseSlicerOptions): UseSlicerResult {
   const config = useMemo(
     () => ({
@@ -117,6 +120,10 @@ export function useSlicer({
       }
       const board = boardPoint(e);
       const validity = validateCut(spec, s.startBoard, board);
+      const strokePx = strokeLengthPx(s.startBoard, board, transform);
+      if (strokePx < MIN_STROKE_PX) onRejected?.('short');
+      else if (validity.blockedBy.length > 0) onRejected?.('blocked');
+      else if (!validity.entersShape) onRejected?.('outside');
       dispatch({
         type: 'pointerUp',
         pointerId: e.pointerId,
@@ -124,10 +131,10 @@ export function useSlicer({
         line: validity.cut,
         valid: validity.ok,
         blocked: validity.blockedBy.length > 0,
-        strokePx: strokeLengthPx(s.startBoard, board, transform),
+        strokePx,
       });
     },
-    [boardPoint, spec, transform]
+    [boardPoint, spec, transform, onRejected]
   );
 
   const onPointerCancel = useCallback((_e: ReactPointerEvent<HTMLCanvasElement>) => {
