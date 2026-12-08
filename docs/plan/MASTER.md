@@ -16,14 +16,14 @@ No dates, no timeboxes. Work top to bottom, keep every milestone shippable.
 ## M1 — Geometry Core (pure TS, fully tested)
 - [ ] `types.ts` canonical types (Vec2, Polygon, CutLine, Puzzle, RoundResult…)
 - [x] `polygon.ts` shoelace area, centroid, winding, point-in-polygon, polylabel
-- [ ] `intersections.ts` segment-segment, segment-circle, segment-polygon
+- [x] `intersections.ts` segment-segment, segment-circle, segment-polygon
 - [x] `clipper.ts` exact non-convex half-plane polygon split (multi-piece output)
 - [x] `hough.ts` canonical (θ, ρ) encode/quantize/distance
-- [ ] `scorer.ts` rounds 1–5 exact scoring, piece alignment, sliver filter
-- [ ] `solver.ts` deterministic solvers per round type
-- [ ] `cluster.ts` / `consensus.ts` heatmap clustering + circular median consensus
-- [ ] `tests/geometry.test.ts` 50+ cases, area conservation `< 1e-6`
-- [ ] `tests/heatmap.test.ts`
+- [x] `scorer.ts` rounds 1–5 exact scoring, piece alignment, sliver filter
+- [x] `solver.ts` deterministic solvers per round type
+- [x] `cluster.ts` / `consensus.ts` heatmap clustering + circular median consensus
+- [x] `tests/geometry.test.ts` 50+ cases, area conservation `< 1e-6`
+- [x] `tests/heatmap.test.ts`
 
 ## M2 — Puzzle Content
 - [ ] Shape library (7 themes, non-convex silhouettes)

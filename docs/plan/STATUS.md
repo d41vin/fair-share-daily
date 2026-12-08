@@ -3,32 +3,34 @@
 > Single source of truth for resuming work. Update after every approved package.
 
 ## Now
-- Milestone: **M1 — Geometry Core**
-- Package: scorer + solver + heatmap clustering/consensus
-- Geometry foundation (polygon, clipper, Hough) is green and committed.
+- **M1 (Geometry Core) is complete.**
+- Three builder subagents are running in parallel on disjoint file sets:
+  - **S01** server + Redis layer (`src/server/**`)
+  - **S02** visual system + Canvas tabletop renderer (`src/client/{canvas,theme,styles}/**`)
+  - **S03** shape library + verified puzzle bank (`src/shared/data/**`, `tools/generate-puzzles.ts`, `tools/verify-packs.ts`)
+- Orchestrator (this session) just finished the client slicing core and the 5-round session state machine.
+- Next orchestrator work: integrate the three subagent outputs, then build the real game screen, splash card, end card, and UGC editor.
 
 ## Done
-- Read and reviewed all 5 specification files.
-- Verified Devvit docs/schema are real and current (0.15.x, CLI 0.15.7).
-- Git repo initialized, remote `origin` → github.com/d41vin/fair-share-daily, `main` pushed.
-- Docs reorganized: `docs/specs/` (4 specs), `docs/research/Qualia.md`.
-- `AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, plan memory files.
-- Devvit Web scaffold: Vite + React + Hono, project tsconfigs, devvit.json, 3 client entrypoints, server skeleton.
-- Build green (`vite build` → dist/client + dist/server/index.cjs), typecheck green.
-- Geometry: vector primitives, polygon math, polylabel, point-in-polygon, simplicity check.
-- Geometry: exact non-convex half-plane clipper with interior-chord pairing (multi-piece output, vertex tangency safe).
-- Geometry: canonical Hough encoding, PI-periodic distance, 60x40 quantization.
-- 18 tests passing incl. 250-case fuzz with area conservation < 1e-6.
+- All specs read and reviewed; Devvit docs/schema verified against the real 0.15.x sources.
+- Repo initialized, remote set, `main` pushed: github.com/d41vin/fair-share-daily.
+- Docs under `docs/specs/` + `docs/research/`; agent rules in `AGENTS.md`; plan memory in `docs/plan/`.
+- Devvit Web scaffold (Vite + React 19 + Hono), build + typecheck green.
+- Geometry: polygon math, polylabel, exact non-convex clipper, Hough encoding, obstacle intersections, exact scorer, deterministic solver, heatmap clustering + crowd consensus. 46+ tests incl. 250-case fuzz.
+- Shared: daily composite scoring, spoiler-free share cards, UGC validation.
+- Client: board transforms, thumb-offset sightline, cut validation, slicer reducer + pointer hook, guest localStorage, five-round game session state machine.
+- Devvit CLI login completed by user (`u/Latter-Estimate-1915`).
 
 ## Blocked
-- **Devvit login**: requires user browser OAuth (`npx devvit login`). Needed for playtest/upload only, not for local build/tests.
+(nothing currently)
 
 ## Next Packages
-1. `intersections.ts`: segment-circle, segment-polygon, obstacle tests.
-2. `scorer.ts`: rounds 1–5 exact scoring + sliver filter + piece alignment.
-3. `solver.ts`: deterministic solvers per round type.
-4. `cluster.ts` / `consensus.ts`: heatmap clustering, circular median, cold-start prior.
-5. Expand geometry/heatmap test suites.
+1. Review + integrate S01 / S02 / S03 outputs (each gets its own review entry and commit).
+2. Game screen: round HUD, canvas integration, reveal card, end card.
+3. Inline splash card + expanded-mode launch.
+4. Server/client API wrapper + guest sync wiring.
+5. UGC editor.
+6. Demo subreddit seeding + mobile audit + anti-AI-slop audit.
 
 ## Deletion Candidates
 (none)
