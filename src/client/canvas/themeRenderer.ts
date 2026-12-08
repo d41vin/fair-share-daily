@@ -11,8 +11,8 @@
  * canvas-space (CSS pixel) coordinates from the caller.
  */
 
-import type { BoardItem, BoardItemKind, Polygon, Vec2 } from '../../shared/types';
-import type { GlyphStyle, ItemPalette, ParticleStyle, Theme } from '../theme/themes';
+import type { BoardItem, Polygon, Vec2 } from '../../shared/types';
+import { ITEM_KINDS, type GlyphStyle, type ItemPalette, type ParticleStyle, type Theme } from '../theme/themes';
 import { withAlpha } from './color';
 import { createRng, seedFromString, type Rng } from './prng';
 import { boardToCanvas, type BoardTransform } from './transform';
@@ -403,13 +403,10 @@ function vertexAverage(poly: Polygon): Vec2 {
 // Items
 // ---------------------------------------------------------------------------
 
-const ITEM_ORDER: Record<BoardItemKind, number> = {
-  pillar: 0,
-  fragile: 1,
-  treasure: 2,
-  garnish: 3,
-  topping: 4,
-};
+function itemRank(kind: BoardItem['kind']): number {
+  const index = ITEM_KINDS.indexOf(kind);
+  return index < 0 ? ITEM_KINDS.length : index;
+}
 
 function drawItems(
   ctx: CanvasRenderingContext2D,
@@ -418,7 +415,7 @@ function drawItems(
   transform: BoardTransform
 ): void {
   const sorted = [...items].sort((a, b) => {
-    const byKind = ITEM_ORDER[a.kind] - ITEM_ORDER[b.kind];
+    const byKind = itemRank(a.kind) - itemRank(b.kind);
     return byKind !== 0 ? byKind : a.id.localeCompare(b.id);
   });
 
@@ -571,9 +568,11 @@ function drawTreasure(
   ctx.beginPath();
   ctx.moveTo(center.x - w / 2, baseY);
   ctx.lineTo(center.x - w / 2, center.y - radius * 0.05);
-  ctx.lineTo(center.x - w * 0.25, center.y - radius * 0.5);
-  ctx.lineTo(center.x, center.y - radius * 0.08);
-  ctx.lineTo(center.x + w * 0.25, center.y - radius * 0.5);
+  ctx.lineTo(center.x - w * 0.33, center.y - radius * 0.55);
+  ctx.lineTo(center.x - w * 0.16, center.y - radius * 0.12);
+  ctx.lineTo(center.x, center.y - radius * 0.62);
+  ctx.lineTo(center.x + w * 0.16, center.y - radius * 0.12);
+  ctx.lineTo(center.x + w * 0.33, center.y - radius * 0.55);
   ctx.lineTo(center.x + w / 2, center.y - radius * 0.05);
   ctx.lineTo(center.x + w / 2, baseY);
   ctx.closePath();
@@ -590,9 +589,9 @@ function drawTreasure(
 
   // Jewels.
   const jewels: Vec2[] = [
-    { x: center.x - w * 0.25, y: center.y - radius * 0.38 },
-    { x: center.x, y: center.y + radius * 0.05 },
-    { x: center.x + w * 0.25, y: center.y - radius * 0.38 },
+    { x: center.x - w * 0.33, y: center.y - radius * 0.42 },
+    { x: center.x, y: center.y - radius * 0.48 },
+    { x: center.x + w * 0.33, y: center.y - radius * 0.42 },
   ];
   for (const jewel of jewels) {
     ctx.beginPath();

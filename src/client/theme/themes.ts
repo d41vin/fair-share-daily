@@ -74,7 +74,7 @@ export type Theme = {
 const CUT_ACCENTS = {
   valid: '#3F7D58',
   blocked: '#D95D39',
-} as const;
+};
 
 export const THEMES: Record<ThemeId, Theme> = {
   bakery: {
