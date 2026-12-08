@@ -14,63 +14,65 @@ No dates, no timeboxes. Work top to bottom, keep every milestone shippable.
 - [x] First push to origin
 
 ## M1 — Geometry Core (pure TS, fully tested)
-- [ ] `types.ts` canonical types (Vec2, Polygon, CutLine, Puzzle, RoundResult…)
-- [x] `polygon.ts` shoelace area, centroid, winding, point-in-polygon, polylabel
-- [x] `intersections.ts` segment-segment, segment-circle, segment-polygon
-- [x] `clipper.ts` exact non-convex half-plane polygon split (multi-piece output)
-- [x] `hough.ts` canonical (θ, ρ) encode/quantize/distance
-- [x] `scorer.ts` rounds 1–5 exact scoring, piece alignment, sliver filter
-- [x] `solver.ts` deterministic solvers per round type
-- [x] `cluster.ts` / `consensus.ts` heatmap clustering + circular median consensus
-- [x] `tests/geometry.test.ts` 50+ cases, area conservation `< 1e-6`
-- [x] `tests/heatmap.test.ts`
+- [x] Types, polygon math, polylabel, point-in-polygon, simplicity check
+- [x] Obstacle intersections
+- [x] Exact non-convex half-plane clipper (multi-piece output)
+- [x] Canonical Hough encoding/quantization/distance
+- [x] Exact round scorer (rounds 1–5, piece alignment, sliver filter)
+- [x] Deterministic multi-strategy solver
+- [x] Heatmap clustering + circular-median crowd consensus
+- [x] Geometry + heatmap test suites incl. 250-case fuzz
 
 ## M2 — Puzzle Content
-- [ ] Shape library (7 themes, non-convex silhouettes)
-- [ ] `tools/generate-puzzles.ts` solver-verified pack generator
-- [ ] `tools/verify-packs.ts` CI gate (all rounds solvable ≥ target, multi-strategy rounds)
-- [ ] `dailyPacks.json` shipped bank (60 packs target, minimum 14)
-- [ ] Runtime fallback pack rotation
+- [x] 7-theme parametric shape library (28 families)
+- [x] Theme metadata
+- [x] Solver-verified pack generator
+- [x] Verifier CI gate
+- [x] Shipped daily bank (21 packs / 105 rounds; 60-pack scale verified)
+- [x] Runtime wrap + weekday-theme rotation
 
 ## M3 — Server & Redis
-- [ ] `redisStore.ts` key schema, pipelines, leaderboard, Hough heatmap ops
-- [ ] Bootstrap / submit-round / complete-daily / sync-guest-run
-- [ ] Share-comment, subscribe, flair, archive, UGC routes
-- [ ] Cron daily-post, onPostDelete cleanup, demo seeder
-- [ ] `@devvit/test` integration suite
+- [x] Redis store with full key schema, no KEYS/SCAN
+- [x] Bootstrap / submit-round / complete-daily / sync-guest-run
+- [x] Share-comment, subscribe, flair, archive, UGC create
+- [x] Cron daily-post, onPostDelete cleanup, demo seeder + reset
+- [x] `@devvit/test` integration suite
 
 ## M4 — Client Game
-- [ ] App shell + design tokens + fonts
-- [ ] TabletopCanvas renderer (high-DPI, themes, toppings, pillars, fragiles)
-- [ ] Touch slicing ergonomics (offset sightline, loupe, undo/reset, guards)
-- [ ] 5-round play loop, piece-separation animation, score reveals
-- [ ] Heatmap overlay + strategy copy
-- [ ] Procedural Web Audio (mute-safe)
+- [x] Design tokens + self-hosted fonts
+- [x] Tabletop renderer + 7 themes + heatmap renderer
+- [x] Touch slicing (offset sightline, loupe, guards, undo/reset, confirm mode)
+- [x] 5-round play loop + reveal sheet + piece/scores display
+- [x] Live crowd heatmap + consensus on reveal
+- [x] Procedural Web Audio (mute-safe)
 
 ## M5 — Reddit Surface
-- [ ] Inline splash card (`default` entrypoint, zero scroll)
-- [ ] Expanded-mode launch (`requestExpandedMode`)
-- [ ] Single-screen End Card (score, medal, streak, share, join, archive)
-- [ ] Guest flow (localStorage + showLoginPrompt + sync)
-- [ ] Archive drawer
+- [x] Inline splash card (zero scroll)
+- [x] Expanded-mode launch
+- [x] Single-screen End Card (score, medal, streak, share, join, past days)
+- [x] Guest flow (localStorage + login prompt + sync)
+- [x] Archive drawer
+- [~] Leaderboard view (server returns top 10; no dedicated drawer yet)
 
 ## M6 — UGC Sculptor
-- [ ] Editor entrypoint, polygon sculptor, token placement
-- [ ] Live solver gate, publish flow, rate limits
-- [ ] UGC post playable end-to-end
+- [x] Editor entrypoint, theme/shape picker, rule selector, token placement
+- [x] Live solver gate
+- [x] Server publish flow + rate limit + validation
+- [~] UGC post playable end-to-end (supported by the round-list shell; needs playtest)
 
 ## M7 — Demo, Polish, Submission
-- [ ] Demo subreddit seeded (5 daily + 2 UGC posts + heatmaps)
-- [ ] Mobile / logged-out / narrow-viewport audit
-- [ ] Anti-AI-slop audit
-- [ ] README, submission assets, optional demo video
-- [ ] Devpost submission checklist (user drives final submit)
+- [~] Demo seeder implemented; demo subreddit not yet seeded
+- [!] `devvit playtest` end-to-end (blocked: app registration needs a one-time browser step)
+- [ ] Mobile / logged-out / narrow-viewport audit on real Reddit
+- [~] Anti-AI-slop audit (visual system in place; needs eyes on device)
+- [x] README
+- [x] Submission runbook
+- [ ] Optional < 60s demo video
+- [ ] Devpost submission (user drives)
 
-## Backlog (P1/P2, after core)
+## Backlog (P1/P2)
 - [ ] Devvit Journeys instrumentation
-- [ ] Flair progression sync
-- [ ] Leaderboard drawer
 - [ ] Practice replay
-- [ ] "Show Optimal Cut" reveal
-- [ ] Mod reset-demo endpoint
-- [ ] 60 full packs (if shipped bank smaller at first)
+- [ ] 60 full packs
+- [ ] Sticky demo post / sample-comment cleanup on reset
+- [ ] Guest heatmap spam lock (loid)

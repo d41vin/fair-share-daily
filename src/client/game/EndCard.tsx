@@ -115,7 +115,7 @@ export const EndCard = ({
           style={{ border: 'none', padding: 6, minHeight: 0 }}
           onClick={onArchive}
         >
-          Leaderboard &amp; Past Days
+          Past Days &amp; Community Cuts
         </button>
         <span className="type-mono type-muted" style={{ fontSize: 11 }}>
           {username ? `u/${username}` : 'guest'}
