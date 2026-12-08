@@ -40,12 +40,13 @@ test('internal: utcYmd is a UTC calendar stamp', () => {
   expect(utcYmd(Date.UTC(2026, 11, 9, 0, 1))).toBe('2026-12-09');
 });
 
-test('internal: on-app-install acknowledges without side effects', async () => {
+test('internal: on-app-install creates the first daily post', async () => {
   const { app, store } = makeApp();
   const res = await app.request('/internal/triggers/on-app-install', { method: 'POST' });
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({});
-  expect(await store.getDayCounter()).toBe(0);
+  expect(await store.getDayCounter()).toBe(1);
+  expect(await store.getDailyArchive(14)).toHaveLength(1);
 });
 
 test('internal: menu/post-daily creates one post per day and is idempotent', async () => {

@@ -110,8 +110,14 @@ export async function ensureDailyPost(deps: InternalDeps): Promise<DailyPostOutc
 export function createInternalRouter(deps: InternalDeps): Hono {
   const internal = new Hono();
 
-  internal.post('/triggers/on-app-install', (c) => {
+  internal.post('/triggers/on-app-install', async (c) => {
     const response: TriggerResponse = {};
+    // A fresh install should never land on an empty subreddit.
+    try {
+      await ensureDailyPost(deps);
+    } catch (error) {
+      console.error('onAppInstall: could not create the first daily post', error);
+    }
     return c.json(response, 200);
   });
 
