@@ -33,5 +33,13 @@ One entry per work package reviewed. Format: package · verdict · findings · g
 - Findings: deterministic byte-identical output, 28 non-convex shape families, all pars re-score at gate thresholds, no `any`/casts in the loader, islands restricted to Round 5 for correct piece counts.
 - Follow-ups: R3/R4 expose one distinct solver strategy (documented as a preference, not a hard gate); 60-pack scale verified on demand.
 
+### S01b · Demo seeder & real UGC create
+- Verdict: **APPROVED**
+- Diff reviewed: `src/server/services/demoSeeder.ts`, `src/server/routes/{internal,ugc}.ts`, `src/server/services/redisStore.ts`, tests, `devvit.json` (one valid mod-only menu item).
+- Gates: vitest (server) 55/55 pass · server project typecheck clean · no `any`, casts, or `Math.random`.
+- Findings: seeder is deterministic and idempotent (`meta:demo_seeded`), advances the day counter safely, writes real Hough bins from 48 simulated players, and Reset Demo purges only demo-tagged posts/profiles. UGC endpoint order is correct: guest 401 → zod → sanitize → rate limit → solver gate → `submitCustomPost` → Redis, with honest 429/400/502/500 codes and best-effort purge on partial failure. `runAs: 'USER'` + `userGeneratedContent` matches installed Reddit types.
+- Follow-ups (in `STATUS.md`): playtest end-to-end; optional sticky + sample-comment cleanup; partial-seed resume markers.
+
+
 
 
