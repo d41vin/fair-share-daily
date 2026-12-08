@@ -1,78 +1,11 @@
-:root {
-  /* Editorial risograph tabletop palette */
-  --paper-bg: #f6f1e7;
-  --paper-elevated: #fffdf8;
-  --ink-primary: #1f2421;
-  --ink-muted: #5c615b;
-  --terracotta: #d95d39;
-  --sage: #3f7d58;
-  --ochre: #d49a2a;
-  --cobalt: #2e5b88;
-  --plum: #7a3e65;
-  --brass: #c89b3c;
-
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-ui: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
-
-  --border-ink: 1.5px solid var(--ink-primary);
-  --shadow-print: 2px 2px 0 var(--ink-primary);
-
-  color-scheme: light;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  min-height: 100%;
-  background: var(--paper-bg);
-  color: var(--ink-primary);
-  font-family: var(--font-ui);
-}
-
-body {
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-button {
-  font-family: inherit;
-  color: inherit;
-}
-
-.ink-frame {
-  background: var(--paper-elevated);
-  border: var(--border-ink);
-  box-shadow: var(--shadow-print);
-}
-
-.btn-primary {
-  min-height: 48px;
-  padding: 12px 20px;
-  background: var(--terracotta);
-  color: var(--paper-elevated);
-  border: var(--border-ink);
-  box-shadow: var(--shadow-print);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-}
-
-.btn-primary:active {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--ink-primary);
-}
-
-.masthead {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
+/*
+ * Fair Share entry-point stylesheet.
+ *
+ * The design system lives in src/client/styles/:
+ *   - tokens.css  palette, spacing, type scale, shadows, cut-line states
+ *   - base.css    reset, print primitives, layout helpers
+ *
+ * Entry points keep importing this one file so nothing downstream changes.
+ */
+@import './styles/tokens.css';
+@import './styles/base.css';

@@ -1,0 +1,161 @@
+/*
+ * Fair Share design tokens
+ * ------------------------
+ * Warm editorial risograph tabletop. Every value here is a print-shop
+ * decision: paper stock, ink plate, rule weight, or type size. No neon,
+ * no glassmorphism, no gradients.
+ *
+ * Fonts are declared with local fallback stacks; bundled .woff2 subsets are
+ * added later by the orchestrator under src/client/public/fonts/.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ---------------------------------------------------------------------
+   * Paper & ink
+   * ------------------------------------------------------------------ */
+  --paper-bg: #f6f1e7;
+  --paper-elevated: #fffdf8;
+  --paper-deep: #ece3d2;
+  --paper-shadow: #d8cdb8;
+  --ink-primary: #1f2421;
+  --ink-muted: #5c615b;
+  --ink-faint: #8a8e85;
+
+  /* ---------------------------------------------------------------------
+   * Risograph ink plates
+   * ------------------------------------------------------------------ */
+  --terracotta: #d95d39;
+  --terracotta-deep: #a63f24;
+  --sage: #3f7d58;
+  --sage-deep: #2a5a3d;
+  --ochre: #d49a2a;
+  --ochre-deep: #9a6b12;
+  --cobalt: #2e5b88;
+  --cobalt-deep: #1e3f60;
+  --plum: #7a3e65;
+  --brass: #c89b3c;
+  --berry: #9c2b3f;
+
+  /* Semantic ink aliases */
+  --color-success: var(--sage);
+  --color-warning: var(--ochre);
+  --color-danger: var(--terracotta);
+  --color-info: var(--cobalt);
+  --color-highlight: var(--brass);
+
+  /* ---------------------------------------------------------------------
+   * Cut-line states (shared by CSS chrome and the Canvas renderer)
+   * ------------------------------------------------------------------ */
+  --cut-aim: var(--ink-primary);
+  --cut-aim-halo: rgb(31 36 33 / 12%);
+  --cut-valid: var(--sage);
+  --cut-valid-halo: rgb(63 125 88 / 16%);
+  --cut-blocked: var(--terracotta);
+  --cut-blocked-halo: rgb(217 93 57 / 18%);
+  --cut-optimal: var(--plum);
+  --cut-crowd: var(--cobalt);
+
+  /* ---------------------------------------------------------------------
+   * Spacing (4px base grid)
+   * ------------------------------------------------------------------ */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* ---------------------------------------------------------------------
+   * Sizing, radii, rules
+   * ------------------------------------------------------------------ */
+  --touch-target: 48px;
+  --safe-inset: 24px;
+  --hairline: 1px;
+  --border-width: 1.5px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* ---------------------------------------------------------------------
+   * Borders & hard print shadows (no blurred drop shadows)
+   * ------------------------------------------------------------------ */
+  --border-ink: 1.5px solid var(--ink-primary);
+  --border-muted: 1px solid var(--ink-muted);
+  --border-hairline: 1px solid rgb(31 36 33 / 22%);
+  --shadow-print: 2px 2px 0 var(--ink-primary);
+  --shadow-print-lg: 4px 4px 0 var(--ink-primary);
+  --shadow-print-accent: 2px 2px 0 var(--terracotta);
+  --shadow-press: 1px 1px 0 var(--ink-primary);
+
+  /* ---------------------------------------------------------------------
+   * Typography scale
+   * ------------------------------------------------------------------ */
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Plus Jakarta Sans', 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-3xl: 36px;
+  --text-4xl: 48px;
+
+  --leading-none: 1;
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-body: 1.55;
+
+  --tracking-tight: -0.01em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+  --tracking-caps: 0.09em;
+
+  --weight-body: 500;
+  --weight-bold: 700;
+  --weight-display: 600;
+
+  /* ---------------------------------------------------------------------
+   * Motion
+   * ------------------------------------------------------------------ */
+  --ease-print: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-fast: 110ms;
+  --dur-base: 180ms;
+  --dur-slow: 320ms;
+  --dur-reveal: 650ms;
+
+  /* ---------------------------------------------------------------------
+   * Layers
+   * ------------------------------------------------------------------ */
+  --z-board: 0;
+  --z-hud: 10;
+  --z-sheet: 20;
+  --z-toast: 30;
+  --z-modal: 40;
+}
+
+/* Honor reduced-motion at the token level so components inherit it. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --dur-reveal: 0ms;
+    --ease-spring: linear;
+  }
+}
