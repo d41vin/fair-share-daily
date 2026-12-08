@@ -1,11 +1,11 @@
-import type { CutLine, DailyPack, RoundSpec } from '../../shared/types';
+import type { CutLine, RoundSpec } from '../../shared/types';
 import { medalFor, scoreRound, type ScoredRound } from '../../shared/geometry/scorer';
 import { compositeScore } from '../../shared/dailyScore';
 
 export type GamePhase = 'playing' | 'roundReveal' | 'endCard';
 
 export type GameSession = {
-  pack: DailyPack;
+  rounds: RoundSpec[];
   roundIndex: number;
   phase: GamePhase;
   /** One slot per round; null until locked. */
@@ -21,12 +21,12 @@ export type SessionAction =
   | { type: 'commitRound'; cuts: CutLine[]; consensusCut?: CutLine }
   | { type: 'nextRound'; now?: number };
 
-export function startSession(pack: DailyPack): GameSession {
+export function startSession(rounds: RoundSpec[]): GameSession {
   return {
-    pack,
+    rounds,
     roundIndex: 0,
     phase: 'playing',
-    results: [null, null, null, null, null],
+    results: rounds.map(() => null),
     roundCuts: [],
     composite: 0,
     medal: medalFor(0),
@@ -34,7 +34,7 @@ export function startSession(pack: DailyPack): GameSession {
 }
 
 export function currentRound(session: GameSession): RoundSpec {
-  return session.pack.rounds[session.roundIndex]!;
+  return session.rounds[session.roundIndex]!;
 }
 
 export function sessionRoundScores(session: GameSession): number[] {
@@ -61,7 +61,7 @@ export function sessionReducer(session: GameSession, action: SessionAction): Gam
     }
     case 'nextRound': {
       if (session.phase !== 'roundReveal') return session;
-      if (session.roundIndex >= 4) {
+      if (session.roundIndex >= session.rounds.length - 1) {
         const composite = compositeScore(sessionRoundScores(session));
         return {
           ...session,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CutLine, DailyPack, Polygon, RoundSpec } from '../../shared/types';
+import type { CutLine, Polygon, RoundSpec } from '../../shared/types';
 import { cutFromPoints } from '../../shared/geometry/hough';
 import { currentRound, sessionReducer, startSession } from './gameSession';
 
@@ -60,11 +60,13 @@ const redditSplit: RoundSpec = {
   priorCut: prior,
 };
 
-const pack: DailyPack = {
-  dayNumber: 1,
-  themeId: 'bakery',
-  rounds: [hamSandwich, pillarSplit, unequalHeirs, masterPortion, redditSplit],
-};
+const rounds: RoundSpec[] = [
+  hamSandwich,
+  pillarSplit,
+  unequalHeirs,
+  masterPortion,
+  redditSplit,
+];
 
 const cutsPerRound: CutLine[][] = [
   [cut({ x: 5, y: 0 }, { x: 5, y: 10 })],
@@ -80,7 +82,7 @@ const cutsPerRound: CutLine[][] = [
 
 describe('game session', () => {
   it('starts on round 1 in playing phase', () => {
-    const session = startSession(pack);
+    const session = startSession(rounds);
     expect(session.roundIndex).toBe(0);
     expect(session.phase).toBe('playing');
     expect(currentRound(session).kind).toBe('ham_sandwich');
@@ -88,7 +90,7 @@ describe('game session', () => {
   });
 
   it('plays all five rounds through to the end card', () => {
-    let session = startSession(pack);
+    let session = startSession(rounds);
     for (let round = 0; round < 5; round++) {
       session = sessionReducer(session, {
         type: 'commitRound',
@@ -106,19 +108,19 @@ describe('game session', () => {
   });
 
   it('ignores commits outside the playing phase', () => {
-    let session = startSession(pack);
+    let session = startSession(rounds);
     session = sessionReducer(session, { type: 'commitRound', cuts: cutsPerRound[0]! });
     const again = sessionReducer(session, { type: 'commitRound', cuts: cutsPerRound[0]! });
     expect(again).toBe(session);
   });
 
   it('ignores nextRound outside the reveal phase', () => {
-    const session = startSession(pack);
+    const session = startSession(rounds);
     expect(sessionReducer(session, { type: 'nextRound' })).toBe(session);
   });
 
   it('does not advance past the end card', () => {
-    let session = startSession(pack);
+    let session = startSession(rounds);
     for (let round = 0; round < 5; round++) {
       session = sessionReducer(session, {
         type: 'commitRound',
