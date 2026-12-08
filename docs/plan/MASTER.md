@@ -9,16 +9,16 @@ No dates, no timeboxes. Work top to bottom, keep every milestone shippable.
 - [x] Docs reorganized under `docs/`
 - [x] `AGENTS.md` / `CLAUDE.md` rules
 - [x] Plan memory files
-- [ ] Project scaffold (package.json, tsconfig, vite, devvit.json, server/client split)
-- [ ] Dependencies installed, build green
-- [ ] First push to origin
+- [x] Project scaffold (package.json, tsconfig, vite, devvit.json, server/client split)
+- [x] Dependencies installed, build green
+- [x] First push to origin
 
 ## M1 — Geometry Core (pure TS, fully tested)
 - [ ] `types.ts` canonical types (Vec2, Polygon, CutLine, Puzzle, RoundResult…)
-- [ ] `polygon.ts` shoelace area, centroid, winding, point-in-polygon, polylabel
+- [x] `polygon.ts` shoelace area, centroid, winding, point-in-polygon, polylabel
 - [ ] `intersections.ts` segment-segment, segment-circle, segment-polygon
-- [ ] `clipper.ts` exact non-convex half-plane polygon split (multi-piece output)
-- [ ] `hough.ts` canonical (θ, ρ) encode/quantize/distance
+- [x] `clipper.ts` exact non-convex half-plane polygon split (multi-piece output)
+- [x] `hough.ts` canonical (θ, ρ) encode/quantize/distance
 - [ ] `scorer.ts` rounds 1–5 exact scoring, piece alignment, sliver filter
 - [ ] `solver.ts` deterministic solvers per round type
 - [ ] `cluster.ts` / `consensus.ts` heatmap clustering + circular median consensus
