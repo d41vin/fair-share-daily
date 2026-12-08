@@ -1,0 +1,41 @@
+{
+  "private": true,
+  "name": "fair-share-daily",
+  "version": "0.0.0",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "devvit playtest",
+    "typecheck": "tsc --build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "upload": "devvit upload",
+    "generate:puzzles": "tsx tools/generate-puzzles.ts",
+    "verify:packs": "tsx tools/verify-packs.ts"
+  },
+  "dependencies": {
+    "@devvit/start": "0.15.7",
+    "@devvit/web": "0.15.7",
+    "@hono/node-server": "2.1.6",
+    "hono": "4.13.17",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@devvit/test": "0.15.7",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "devvit": "0.15.7",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vite": "8.3.7",
+    "vitest": "5.1.0"
+  }
+}
