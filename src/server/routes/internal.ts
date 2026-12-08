@@ -6,6 +6,7 @@ import type { T3, TriggerResponse, UiResponse } from '@devvit/web/shared';
 import { Hono } from 'hono';
 import type { TaskResponse } from '@devvit/web/server';
 import type { DailyPack } from '../../shared/types';
+import { resetDemo, seedDemo } from '../services/demoSeeder';
 import { isRecord, type RedisStore } from '../services/redisStore';
 import { themeLabel, type PostData, type RequestContext } from './game';
 
@@ -18,6 +19,11 @@ export interface InternalReddit {
     postData?: PostData;
     textFallback?: { text: string };
   }): Promise<{ id: T3; url: string }>;
+  submitComment(options: {
+    id: T3;
+    text: string;
+    runAs?: 'USER' | 'APP';
+  }): Promise<{ id?: string }>;
 }
 
 export type InternalDeps = {
@@ -131,13 +137,40 @@ export function createInternalRouter(deps: InternalDeps): Hono {
   });
 
   internal.post('/menu/seed-demo', async (c) => {
-    const seeded = await deps.store.getDemoSeeded();
+    const outcome = await seedDemo({
+      store: deps.store,
+      context: deps.context,
+      reddit: deps.reddit,
+      now: deps.now,
+      getDailyPack: deps.getDailyPack,
+    });
+    let text = 'Demo content is already seeded.';
+    let appearance: 'success' | 'neutral' = 'neutral';
+    if (!outcome.alreadySeeded) {
+      const posts = outcome.dailyPosts + outcome.ugcPosts;
+      if (posts > 0) {
+        text = `Seeded ${outcome.dailyPosts} daily posts, ${outcome.ugcPosts} community puzzles and ${outcome.heatmapCuts} crowd cuts.`;
+        appearance = outcome.failures.length === 0 ? 'success' : 'neutral';
+      } else {
+        text = 'Demo seeding failed. Check the server logs and try again.';
+      }
+      if (outcome.failures.length > 0) {
+        text += ` ${outcome.failures.length} item(s) failed; run Reset Demo and retry.`;
+      }
+    }
+    const response: UiResponse = { showToast: { text, appearance } };
+    return c.json(response, 200);
+  });
+
+  internal.post('/menu/reset-demo', async (c) => {
+    const outcome = await resetDemo({ store: deps.store });
     const response: UiResponse = {
       showToast: {
-        text: seeded
-          ? 'Demo content is already seeded.'
-          : 'Demo seeding ships with the polish milestone. Nothing was changed.',
-        appearance: 'neutral',
+        text:
+          outcome.postsPurged > 0
+            ? `Removed ${outcome.postsPurged} demo post${outcome.postsPurged === 1 ? '' : 's'} and the sample data.`
+            : 'No demo data found.',
+        appearance: 'success',
       },
     };
     return c.json(response, 200);

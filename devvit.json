@@ -54,6 +54,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/seed-demo"
+      },
+      {
+        "label": "Reset Demo Data (Hackathon)",
+        "description": "Remove demo posts and sample data created by Seed Demo",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/reset-demo"
       }
     ]
   },

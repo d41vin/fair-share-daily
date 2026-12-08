@@ -473,6 +473,8 @@ export type RedisStore = {
   getDemoSeeded(): Promise<boolean>;
   markDemoSeeded(): Promise<void>;
   purgePost(postId: string): Promise<void>;
+  /** Remove the demo marker plus the sample players' profile/cache keys. */
+  purgeDemoState(demoUserIds: string[]): Promise<void>;
 };
 
 const USERNAME_CACHE_SECONDS = 604800;
@@ -740,6 +742,14 @@ export function createRedisStore(redis: RedisLike): RedisStore {
       );
       await redis.zRem(redisKeys.archiveDaily, [postId]);
       await redis.zRem(redisKeys.archiveUgc, [postId]);
+    },
+
+    async purgeDemoState(demoUserIds: string[]): Promise<void> {
+      const keys: string[] = [redisKeys.demoSeeded];
+      for (const userId of demoUserIds) {
+        keys.push(redisKeys.userProfile(userId), redisKeys.usernameCache(userId));
+      }
+      await redis.del(...keys);
     },
   };
 }

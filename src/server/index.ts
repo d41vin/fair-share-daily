@@ -15,7 +15,7 @@ const now = (): number => Date.now();
 app.get('/api/health', (c) => c.json({ ok: true }));
 app.route('/api', createGameRouter({ store, context, now, flair: reddit }));
 app.route('/api', createSocialRouter({ store, context, reddit, now }));
-app.route('/api', createUgcRouter());
+app.route('/api', createUgcRouter({ store, context, reddit, now }));
 app.route(
   '/internal',
   createInternalRouter({ store, context, reddit, now, getDailyPack })

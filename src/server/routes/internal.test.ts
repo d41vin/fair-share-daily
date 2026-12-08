@@ -79,6 +79,9 @@ test('internal: a failed post creation releases the daily lock for retry', async
     async submitCustomPost() {
       throw new Error('reddit unavailable');
     },
+    async submitComment() {
+      throw new Error('reddit unavailable');
+    },
   };
   const { app, store } = makeApp(failing);
   const failed = await app.request('/internal/menu/post-daily', { method: 'POST' });
@@ -130,11 +133,10 @@ test('internal: on-post-delete purges all per-post data', async () => {
   expect(await store.getDailyArchive(14)).toEqual([]);
 });
 
-test('internal: seed-demo stub is honest and does not mark the demo seeded', async () => {
-  const { app, store } = makeApp();
-  const res = await app.request('/internal/menu/seed-demo', { method: 'POST' });
+test('internal: reset-demo is a no-op when nothing was seeded', async () => {
+  const { app } = makeApp();
+  const res = await app.request('/internal/menu/reset-demo', { method: 'POST' });
   expect(res.status).toBe(200);
   const body: unknown = await res.json();
-  expect(body).toMatchObject({ showToast: { appearance: 'neutral' } });
-  expect(await store.getDemoSeeded()).toBe(false);
+  expect(body).toMatchObject({ showToast: { text: 'No demo data found.' } });
 });
